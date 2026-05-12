@@ -1,0 +1,67 @@
+# Databricks Asset Bundle state
+.databricks/
+.bundle/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local Databricks CLI config (per-user)
+.databrickscfg
+*.databrickscfg
+
+# Local overrides — never check these in
+*.local.yml
+*.local.yaml
+databricks.local.yml
+.env
+.envrc
+
+# Secrets — explicit deny-list
+secrets/
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+*credentials*.json
+*service-account*.json
+
+# Local helper scripts and scratch
+.scripts/
+scratch/
+tmp/
+
+# Claude Code per-user settings (not project-wide)
+.claude/settings.local.json
+CLAUDE.md
+
+# Notebook artifacts
+*.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/

@@ -1,0 +1,168 @@
+resources:
+  jobs:
+    dp_e2e_pipeline:
+      name: "[${bundle.target}] Gas Market Data Product Pipeline"
+      description: |
+        End-to-end gas-market data product pipeline:
+        landing (with source contract validation)
+          -> bronze -> silver
+          -> internal gold (stays in demo)
+          -> published gold (built DIRECTLY in published catalog, tagged Certified)
+          -> contract validation (separate task per published table)
+
+      tags:
+        domain: gas-market
+        owner: data-products-team
+
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - pyyaml
+
+      tasks:
+        # ---------- Setup ----------
+        - task_key: generate_source_data
+          environment_key: default
+          notebook_task:
+            notebook_path: ../src/notebooks/00_setup_and_generate.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+              catalog_published: ${var.catalog_published}
+              start_date: ${var.source_start_date}
+              end_date: ${var.source_end_date}
+
+        # ---------- Governance UC functions (independent of data flow) ----------
+        - task_key: register_governance_functions
+          environment_key: default
+          depends_on:
+            - task_key: generate_source_data
+          notebook_task:
+            notebook_path: ../src/notebooks/07_register_uc_functions.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+
+        # ---------- Source contract validation (per CLAUDE.md item 8) ----------
+        - task_key: validate_source_gas_trades
+          environment_key: default
+          depends_on:
+            - task_key: generate_source_data
+          notebook_task:
+            notebook_path: ../src/notebooks/01_validate_source.py
+            base_parameters:
+              source_path: /Volumes/${var.catalog_demo}/landing/files/gas_trades/
+              contract_path: /Volumes/${var.catalog_demo}/landing/contracts/source_gas_trades.odcs.yaml
+
+        - task_key: validate_source_storage_inventory
+          environment_key: default
+          depends_on:
+            - task_key: generate_source_data
+          notebook_task:
+            notebook_path: ../src/notebooks/01_validate_source.py
+            base_parameters:
+              source_path: /Volumes/${var.catalog_demo}/landing/files/storage_inventory/
+              contract_path: /Volumes/${var.catalog_demo}/landing/contracts/source_storage_inventory.odcs.yaml
+
+        # ---------- Medallion: bronze + silver ----------
+        - task_key: bronze_ingest
+          environment_key: default
+          depends_on:
+            - task_key: validate_source_gas_trades
+            - task_key: validate_source_storage_inventory
+          notebook_task:
+            notebook_path: ../src/notebooks/02_bronze_ingest.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+
+        - task_key: silver_transform
+          environment_key: default
+          depends_on:
+            - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ../src/notebooks/03_silver_transform.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+
+        # ---------- Internal gold (non-published) ----------
+        - task_key: build_internal_gold
+          environment_key: default
+          depends_on:
+            - task_key: silver_transform
+          notebook_task:
+            notebook_path: ../src/notebooks/04_internal_gold.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+
+        # ---------- Publish + validate per CLAUDE.md items 5, 6, 7 ----------
+        # Each published table is built DIRECTLY in data_products_published
+        # (no copy in the demo catalog) and tagged with system.Certified=true.
+
+        # daily_portfolio_position
+        - task_key: publish_daily_portfolio_position
+          environment_key: default
+          depends_on:
+            - task_key: silver_transform
+          notebook_task:
+            notebook_path: ../src/notebooks/05_publish_table.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+              catalog_published: ${var.catalog_published}
+              table_name: daily_portfolio_position
+
+        - task_key: validate_published_daily_portfolio_position
+          environment_key: default
+          depends_on:
+            - task_key: publish_daily_portfolio_position
+          notebook_task:
+            notebook_path: ../src/notebooks/06_validate_published.py
+            base_parameters:
+              catalog_published: ${var.catalog_published}
+              table_name: daily_portfolio_position
+
+        # storage_utilization
+        - task_key: publish_storage_utilization
+          environment_key: default
+          depends_on:
+            - task_key: silver_transform
+          notebook_task:
+            notebook_path: ../src/notebooks/05_publish_table.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+              catalog_published: ${var.catalog_published}
+              table_name: storage_utilization
+
+        - task_key: validate_published_storage_utilization
+          environment_key: default
+          depends_on:
+            - task_key: publish_storage_utilization
+          notebook_task:
+            notebook_path: ../src/notebooks/06_validate_published.py
+            base_parameters:
+              catalog_published: ${var.catalog_published}
+              table_name: storage_utilization
+
+        # counterparty_exposure
+        - task_key: publish_counterparty_exposure
+          environment_key: default
+          depends_on:
+            - task_key: silver_transform
+          notebook_task:
+            notebook_path: ../src/notebooks/05_publish_table.py
+            base_parameters:
+              catalog_demo: ${var.catalog_demo}
+              catalog_published: ${var.catalog_published}
+              table_name: counterparty_exposure
+
+        - task_key: validate_published_counterparty_exposure
+          environment_key: default
+          depends_on:
+            - task_key: publish_counterparty_exposure
+          notebook_task:
+            notebook_path: ../src/notebooks/06_validate_published.py
+            base_parameters:
+              catalog_published: ${var.catalog_published}
+              table_name: counterparty_exposure
+
+      queue:
+        enabled: true

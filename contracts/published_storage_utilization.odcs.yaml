@@ -1,0 +1,81 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: 22222222-2222-4222-8222-000000000002
+name: storage_utilization
+version: 1.0.0
+status: active
+domain: gas-market
+dataProduct: storage_utilization
+tenant: gas-market-demo
+description:
+  purpose: Daily aggregated gas storage utilization metrics per country, published for market analysts and regulatory reporting
+  usage: Inputs into supply-security dashboards and EU storage filling-target monitoring
+  limitations: Synthetic demo data; not for production use
+servers:
+  - server: databricks
+    type: databricks
+    catalog: data_products_published
+    schema: gas_market
+    format: delta
+schema:
+  - name: storage_utilization
+    logicalType: object
+    physicalName: data_products_published.gas_market.storage_utilization
+    properties:
+      - name: snapshot_date
+        logicalType: date
+        physicalType: date
+        required: true
+      - name: country
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: facility_count
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: total_capacity_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: total_working_gas_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: total_injection_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: total_withdrawal_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: avg_fill_pct
+        logicalType: number
+        physicalType: double
+        required: true
+quality:
+  - rule: rowCount
+    mustBeGreaterThan: 0
+  - rule: nullCheck
+    column: snapshot_date
+    mustBe: 0
+  - rule: minValue
+    column: avg_fill_pct
+    mustBeGreaterThanOrEqualTo: 0
+  - rule: maxValue
+    column: avg_fill_pct
+    mustBeLessThanOrEqualTo: 1
+  - rule: minValue
+    column: facility_count
+    mustBeGreaterThanOrEqualTo: 1
+team:
+  - username: data-products-team
+    role: owner
+support:
+  - channel: data-products
+    tool: slack
+slaProperties:
+  - property: frequency
+    value: daily
+tags: [energy, gas-market-demo, gas-market, published]

@@ -1,0 +1,76 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: 11111111-1111-4111-8111-000000000002
+name: source_storage_inventory
+version: 1.0.0
+status: active
+domain: gas-market
+dataProduct: source_storage_inventory
+tenant: gas-market-demo
+description:
+  purpose: Daily underground gas storage inventory snapshots from EU facilities
+  usage: Validated against this contract before being promoted to the bronze layer
+  limitations: Synthetic demo data; not for production use
+servers:
+  - server: landing-volume
+    type: filesystem
+    location: /Volumes/data_products_demo/landing/files/storage_inventory/
+    format: csv
+schema:
+  - name: storage_inventory
+    logicalType: object
+    physicalName: storage_inventory.csv
+    properties:
+      - name: snapshot_date
+        logicalType: date
+        physicalType: date
+        required: true
+      - name: facility_id
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: facility_name
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: country
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: capacity_mwh
+        logicalType: integer
+        physicalType: int
+        required: true
+      - name: working_gas_mwh
+        logicalType: integer
+        physicalType: int
+        required: true
+      - name: injection_mwh
+        logicalType: integer
+        physicalType: int
+        required: true
+      - name: withdrawal_mwh
+        logicalType: integer
+        physicalType: int
+        required: true
+quality:
+  - rule: rowCount
+    mustBeGreaterThan: 0
+  - rule: nullCheck
+    column: facility_id
+    mustBe: 0
+  - rule: minValue
+    column: capacity_mwh
+    mustBeGreaterThanOrEqualTo: 1
+  - rule: minValue
+    column: working_gas_mwh
+    mustBeGreaterThanOrEqualTo: 0
+team:
+  - username: storage-ops
+    role: producer
+  - username: data-products-team
+    role: owner
+support:
+  - channel: data-products
+    tool: slack
+tags: [energy, gas-market-demo, gas-market, source]

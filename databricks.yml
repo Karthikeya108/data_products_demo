@@ -1,0 +1,35 @@
+bundle:
+  name: dp_e2e
+
+variables:
+  catalog_demo:
+    description: Catalog for medallion (bronze/silver/gold) and the landing volume
+    default: data_products_demo
+  catalog_published:
+    description: Catalog where published data products and their ODCS contracts live
+    default: data_products_published
+  source_start_date:
+    description: First date of synthetic source data (ISO yyyy-mm-dd)
+    default: "2026-02-01"
+  source_end_date:
+    description: Last date of synthetic source data (ISO yyyy-mm-dd)
+    default: "2026-04-30"
+
+include:
+  - resources/*.yml
+
+sync:
+  include:
+    - contracts/**
+
+targets:
+  dev:
+    mode: development
+    default: true
+    # The target workspace is taken from your Databricks CLI profile
+    # (passed via `--profile <name>`). Avoid hard-coding the host here so
+    # the bundle stays workspace-agnostic and free of environment-specific
+    # identifiers. If you do want to pin a host for this target, add:
+    #   workspace:
+    #     host: https://<your-workspace-host>
+

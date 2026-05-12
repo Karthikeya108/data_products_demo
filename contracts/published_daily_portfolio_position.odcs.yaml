@@ -1,0 +1,87 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: 22222222-2222-4222-8222-000000000001
+name: daily_portfolio_position
+version: 1.0.0
+status: active
+domain: gas-market
+dataProduct: daily_portfolio_position
+tenant: gas-market-demo
+description:
+  purpose: Daily net trading position by hub and counterparty, published for downstream risk, finance and reporting consumers
+  usage: Source of truth for the gas trading desk portfolio position
+  limitations: Synthetic demo data; not for production use
+servers:
+  - server: databricks
+    type: databricks
+    catalog: data_products_published
+    schema: gas_market
+    format: delta
+schema:
+  - name: daily_portfolio_position
+    logicalType: object
+    physicalName: data_products_published.gas_market.daily_portfolio_position
+    properties:
+      - name: trade_date
+        logicalType: date
+        physicalType: date
+        required: true
+      - name: hub
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: country
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: counterparty
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: gross_buy_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: gross_sell_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: net_position_mwh
+        logicalType: integer
+        physicalType: bigint
+        required: true
+      - name: gross_notional_eur
+        logicalType: number
+        physicalType: double
+        required: true
+      - name: trade_count
+        logicalType: integer
+        physicalType: bigint
+        required: true
+quality:
+  - rule: rowCount
+    mustBeGreaterThan: 0
+  - rule: nullCheck
+    column: trade_date
+    mustBe: 0
+  - rule: valueInSet
+    column: hub
+    mustBeIn: [TTF, NBP, PSV, NCG, THE, CEGH, PEG]
+  - rule: minValue
+    column: trade_count
+    mustBeGreaterThanOrEqualTo: 1
+  - rule: minValue
+    column: gross_notional_eur
+    mustBeGreaterThanOrEqualTo: 0
+team:
+  - username: data-products-team
+    role: owner
+support:
+  - channel: data-products
+    tool: slack
+slaProperties:
+  - property: frequency
+    value: daily
+  - property: latency
+    value: T+1 09:00 CET
+tags: [energy, gas-market-demo, gas-market, published]
